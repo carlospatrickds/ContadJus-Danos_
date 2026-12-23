@@ -562,7 +562,7 @@ function loadScenarioObject(j){
  Object.entries(fields).forEach(([key,obj])=>{if(key.startsWith("radio:")){const el=document.querySelector(`input[type=radio][name="${key.slice(6)}"][value="${CSS.escape(String(obj.value))}"]`);if(el)el.checked=true;return;}const el=$(key);if(!el)return;if(el.type==="checkbox")el.checked=!!obj.value;else if(el.type!=="file")el.value=obj.value??"";});
  if(isScenario)restoreScenarioFormState(j.formState);
  // Compatibilidade com o JSON de cálculo antigo, cujos campos ficam na raiz.
- if(isLegacy){
+ if(isLegacy&&!isScenario){
   ["caseName","processNumber","claimantName","defendants","debtorNature","debtorBasis","legalBasis","profile","baseDate"].forEach(k=>{if($(k)&&j[k]!=null)$(k).value=j[k];});
   const st=j.settings||{};
   if($("includeMoral")&&st.includeMoral!=null)$("includeMoral").checked=!!st.includeMoral;

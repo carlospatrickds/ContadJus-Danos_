@@ -163,7 +163,7 @@ function calc(r,base,series,settings){
  });
  return {id:r.id,label:r.label,kind:r.kind,principal:money(principal),factor:principal!==0?total/principal:1,correctionFactor:corrFactor,correctionValue:money(correctionValue),corrected:money(correctedPrincipal),interest:money(interestMoraAmount),interestMoraPct:preInterestSum*100,interestMoraAmount:money(interestMoraAmount),selicPct:hasSingleRegime?singleRegimePct:preSelicPct*100,selicAmount:money(selicAmount),taxaLegalPct, taxaLegalAmount:money(taxaLegalAmount),interestPct:singleRegimePct+preInterestSum*100+taxaLegalPct,effectiveRatePct:singleRegimePct+preInterestSum*100+taxaLegalPct,total:money(total),trace,audit,cutoff,postMode};
 }
-function updateAuthorDeposits(deposits,base,series,rubrics,endOverride){
+function updateAuthorDeposits(deposits,base,series,rubrics,endOverride,extendLast=false){
  const baseMonth=month(base);let [by,bm]=baseMonth.split("-").map(Number);bm--;if(bm===0){bm=12;by--;}
  const end=endOverride||`${by}-${String(bm).padStart(2,"0")}`;
  const materialRubrics=(rubrics||[]).filter(r=>["material","material2"].includes(String(r.kind||"").toLowerCase()));
@@ -174,7 +174,9 @@ function updateAuthorDeposits(deposits,base,series,rubrics,endOverride){
   const start=month(d.date);if(start>end)return {...d,original,correctionFactor:1,correctionValue:0,updated:original,interest:0,audit:[],endMonth:end};
   let factor=1;const audit=[];
   for(const m of months(start,end)){
-   const period=periods.find(p=>m>=p.start&&m<=(p.end||end));
+   let period=periods.find(p=>m>=p.start&&m<=(p.end||end));
+   const last=periods[periods.length-1];
+   if(!period&&extendLast&&last&&m>String(last.end||last.start))period=last;
    if(!period||period.type==="NONE")continue;
    const f=factorFor(series,period.type,m);factor*=f;audit.push({month:m,type:period.type,factor:f,accumulated:factor});
   }
@@ -270,7 +272,7 @@ function calculate(rubrics,base,series,deposits,settings={}){
   const invalid=(deposits||[]).find(d=>d.date&&month(d.date)>=firstDefMonth);
   if(invalid)throw Error("A modalidade ‘Abater da condenação inicial’ exige que todos os depósitos do autor sejam anteriores à competência do primeiro depósito do réu. Para depósito do autor na mesma competência ou depois do primeiro depósito do réu, selecione ‘Abater do saldo final’.");
  }
- const depositDetails=updateAuthorDeposits(deposits,base,series,rubrics,authorEnd);
+ const depositDetails=updateAuthorDeposits(deposits,base,series,rubrics,authorEnd,mode==="FINAL"&&!!firstDefMonth);
  const depOriginal=money(depositDetails.reduce((a,d)=>a+d.original,0));
  const depUpdated=money(depositDetails.reduce((a,d)=>a+d.updated,0));
  const authorInitialRequested=compensate&&mode==="INITIAL"?depUpdated:0;
