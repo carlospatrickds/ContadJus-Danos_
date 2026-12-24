@@ -5,15 +5,69 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ContadJus — Liquidação Cível</title>
 <link rel="stylesheet" href="css/style.css?v=80.39">
+<link rel="stylesheet" href="css/auth.css?v=80.40">
 </head>
 <body>
+<!-- Tela de login (a mesma do contadjus.com.br) -->
+<div id="authOverlay" class="auth-overlay auth-visible">
+    <div class="auth-container">
+        <div class="auth-logo">
+            <img src="assets/contadjus-login.png" alt="ContadJus - Liquidação de Sentenças" class="auth-logo-image">
+            <p>Plataforma de Cálculos Judiciais</p>
+        </div>
+
+        <div id="authError" class="auth-error" role="alert"></div>
+
+        <form id="authForm" class="auth-form" autocomplete="off">
+            <div>
+                <label for="authEmail">E-mail</label>
+                <input type="email" id="authEmail" placeholder="seu@email.com" required />
+            </div>
+            <div>
+                <label for="authPassword">Senha</label>
+                <input type="password" id="authPassword" placeholder="••••••••" required />
+            </div>
+            <button type="submit" id="authLoginBtn" class="auth-btn">
+                <span id="authBtnLoader" style="display: none" class="auth-loading"></span>
+                <span id="authBtnText">Entrar</span>
+            </button>
+        </form>
+
+        <div class="auth-forgot">
+            <a href="#" id="authForgotLink">Esqueci minha senha</a>
+        </div>
+
+        <!-- Nova senha (B123): aparece para quem chega pelo link do e-mail -->
+        <form id="authNovaSenhaForm" class="auth-form" hidden>
+            <h2 class="auth-subtitulo">Crie sua nova senha</h2>
+            <input type="email" id="authNovaSenhaEmail" autocomplete="username" readonly aria-label="E-mail da conta">
+            <div>
+                <label for="authNovaSenha">Nova senha</label>
+                <input type="password" id="authNovaSenha" autocomplete="new-password" aria-describedby="authNovaSenhaDica" required>
+                <small id="authNovaSenhaDica" class="auth-dica">Pelo menos 6 caracteres.</small>
+            </div>
+            <div>
+                <label for="authConfirmarSenha">Repita a nova senha</label>
+                <input type="password" id="authConfirmarSenha" autocomplete="new-password" required>
+            </div>
+            <label class="auth-mostrar"><input type="checkbox" id="authMostrarSenha"> Mostrar senha</label>
+            <button type="submit" id="authNovaSenhaBtn" class="auth-btn">Salvar nova senha</button>
+            <div class="auth-forgot"><a href="#" id="authCancelarNovaSenha">Cancelar e voltar ao login</a></div>
+        </form>
+        <div id="authSenhaAlterada" class="auth-form" role="status" hidden>
+            <h2 class="auth-subtitulo">Senha alterada</h2>
+            <p class="auth-dica">Use a senha nova nos próximos acessos.</p>
+            <button type="button" id="authEntrarBtn" class="auth-btn">Entrar no ContadJus</button>
+        </div>
+    </div>
+</div>
 <header class="topo">
  <div class="topo-barra"><div class="topo-barra-dentro">
   <img src="assets/contadjus-header.png" alt="ContadJus" class="topo-logo" width="194" height="36">
   <h1 class="topo-modulo">Liquidação Cível</h1>
   <div class="topo-caso"><strong id="topoAutor">Parte autora não informada</strong><span id="topoProcesso">Processo não informado</span></div>
   <p class="topo-aviso" id="scenarioStatus" aria-live="polite"></p>
-  <div class="topo-acoes"><button type="button" id="saveScenario" title="Salva parâmetros, rubricas, períodos e depósitos em arquivo .dmmcalc">Exportar</button><button type="button" id="loadScenario" title="Abre um arquivo .dmmcalc ou .json e recalcula">Importar</button><button type="button" id="clearScenario">Novo caso / Limpar</button><input type="file" id="scenarioFile" accept=".dmmcalc,.json,application/json" hidden></div>
+  <div class="topo-acoes"><button type="button" id="saveScenario" title="Salva parâmetros, rubricas, períodos e depósitos em arquivo .dmmcalc">Exportar</button><button type="button" id="loadScenario" title="Abre um arquivo .dmmcalc ou .json e recalcula">Importar</button><button type="button" id="clearScenario">Novo caso / Limpar</button><button type="button" id="authLogoutBtn" class="auth-logout-btn">Sair</button><input type="file" id="scenarioFile" accept=".dmmcalc,.json,application/json" hidden></div>
  </div></div>
  <nav class="tabbar" role="tablist" aria-label="Etapas do cálculo">
    <button type="button" class="tab-button" role="tab" aria-selected="true" data-tab="parametros">1. Parâmetros</button>
@@ -218,7 +272,7 @@
 </section>
 </div>
 </main>
-<footer class="rodape">ContadJus · Liquidação Cível · v80.39</footer>
+<footer class="rodape">ContadJus · Liquidação Cível · v80.40</footer>
 
 <div id="indexHistoryModal" class="modal-backdrop" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="indexHistoryTitle">
  <div class="modal-card index-history-modal-card">
@@ -424,4 +478,16 @@
 })();
 </script>
 <script src="js/tela.js?v=80.35"></script>
+<!-- Lê o retorno do e-mail de senha antes que o Supabase limpe o endereço (B123) -->
+<script>
+    window.contadjusLinkDoEmail = (function () {
+        const p = new URLSearchParams(location.hash.slice(1));
+        return { recuperacao: p.get('type') === 'recovery' && p.has('access_token'), erro: p.has('error') || p.has('error_code') };
+    })();
+    if (window.contadjusLinkDoEmail.erro) history.replaceState(null, '', location.pathname + location.search);
+</script>
+<!-- Supabase CDN e scripts de autenticação -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/supabase.js?v=80.40"></script>
+<script src="js/auth.js?v=80.40"></script>
 </body></html>
