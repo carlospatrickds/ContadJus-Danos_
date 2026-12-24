@@ -194,12 +194,17 @@ function updateDefendantDeposits(defendantDeposits,base,series,rubrics,settings,
  const initialSettings={...settings,allowTruncatedPeriods:true};
  const initialRows=rubrics.map(r=>calc({...r,correctionEndDate:first,interestEndDate:first},initialBase,series,initialSettings));
  const initialGross=money(initialRows.reduce((a,r)=>a+r.total,0));
- // Base AFTER: os honorários incidem sobre o saldo final e são somados em calculate().
+ // Os honorários ficam fora do saldo da condenação: os depósitos do réu abatem só a condenação.
+ // Base BEFORE: calculados sobre a condenação e atualizados nos mesmos trechos do saldo.
+ // Base AFTER: calculados em calculate(), sobre o saldo na data-base.
  const fees=money(settings.feesEnabled&&settings.feesBase!=="AFTER"?initialGross*(Number(feesPercent)||0)/100:0);
+ // O que o depósito do réu passar da condenação quita os honorários; só o resto é excesso.
+ let feesUpdated=fees,feesPaid=0;
+ const payFees=surplus=>{const used=Math.min(feesUpdated,surplus);feesUpdated=money(feesUpdated-used);feesPaid=money(feesPaid+used);return used;};
  const authorApplied=money(Math.min(initialGross,Math.max(0,authorInitialDeduction)));
  const authorExcess=money(Math.max(0,authorInitialDeduction-authorApplied));
  const initialAfterAuthor=money(initialGross-authorApplied);
- let balance=money(initialAfterAuthor+fees), excess=0, cursor=first, rows=[];
+ let balance=initialAfterAuthor, excess=0, cursor=first, rows=[];
  const materialRubrics=rubrics.filter(r=>["material","material2"].includes(String(r.kind||"").toLowerCase()));
  const correctionRubric=materialRubrics.find(r=>Array.isArray(r.correctionPeriods)&&r.correctionPeriods.length)||rubrics.find(r=>Array.isArray(r.correctionPeriods)&&r.correctionPeriods.length)||rubrics[0]||{};
  const interestRubric=materialRubrics.find(r=>Array.isArray(r.interestPeriods)&&r.interestPeriods.length)||materialRubrics.find(r=>r.interest&&r.interest!=="NONE")||rubrics.find(r=>Array.isArray(r.interestPeriods)&&r.interestPeriods.length)||rubrics.find(r=>r.interest&&r.interest!=="NONE")||rubrics[0]||{};
@@ -247,17 +252,17 @@ function updateDefendantDeposits(defendantDeposits,base,series,rubrics,settings,
   const comp=month(d.date);if(!/^\d{4}-\d{2}$/.test(comp))throw Error("Data inválida em depósito do réu.");
   const before=previousMonth(comp);
   if(i===0){
-   const paid=money(parseAmount(d.amount)),applied=Math.min(balance,paid);balance=money(balance-applied);excess=money(excess+paid-applied);
-   rows.push({date:d.date,competence:comp,before,opening:initialAfterAuthor+fees,corrected:initialAfterAuthor+fees,correctionValue:0,deposit:paid,applied,closing:balance,excess:money(paid-applied),factor:1,interestPct:0,interestAmount:0,updated:initialAfterAuthor+fees,trace:[],party:d.party||"",documentId:d.documentId||"",note:d.note||"",initialGross,authorInitialDeduction:authorApplied,authorInitialExcess:authorExcess});
+   const paid=money(parseAmount(d.amount)),applied=Math.min(balance,paid);balance=money(balance-applied);const toFees=payFees(money(paid-applied));excess=money(excess+paid-applied-toFees);
+   rows.push({date:d.date,competence:comp,before,opening:initialAfterAuthor,corrected:initialAfterAuthor,correctionValue:0,deposit:paid,applied,appliedFees:toFees,closing:balance,excess:money(paid-applied-toFees),factor:1,interestPct:0,interestAmount:0,updated:initialAfterAuthor,trace:[],party:d.party||"",documentId:d.documentId||"",note:d.note||"",initialGross,authorInitialDeduction:authorApplied,authorInitialExcess:authorExcess});
   } else {
-   const upd=update(balance,cursor,before);balance=upd.value;
-   const paid=money(parseAmount(d.amount)),applied=Math.min(balance,paid);balance=money(balance-applied);excess=money(excess+paid-applied);
-   rows.push({date:d.date,competence:comp,before,opening:upd.opening,corrected:upd.corrected,correctionValue:upd.correctionValue,deposit:paid,applied,closing:balance,excess:money(paid-applied),factor:upd.factor,interestPct:upd.interestPct,interestAmount:upd.interestAmount,updated:upd.value,trace:upd.trace,party:d.party||"",documentId:d.documentId||"",note:d.note||""});
+   const upd=update(balance,cursor,before);balance=upd.value;feesUpdated=update(feesUpdated,cursor,before).value;
+   const paid=money(parseAmount(d.amount)),applied=Math.min(balance,paid);balance=money(balance-applied);const toFees=payFees(money(paid-applied));excess=money(excess+paid-applied-toFees);
+   rows.push({date:d.date,competence:comp,before,opening:upd.opening,corrected:upd.corrected,correctionValue:upd.correctionValue,deposit:paid,applied,appliedFees:toFees,closing:balance,excess:money(paid-applied-toFees),factor:upd.factor,interestPct:upd.interestPct,interestAmount:upd.interestAmount,updated:upd.value,trace:upd.trace,party:d.party||"",documentId:d.documentId||"",note:d.note||""});
   }
   cursor=comp;
  });
- const end=previousMonth(month(base)),finalOpening=balance,finalUpdate=update(balance,cursor,end);balance=finalUpdate.value;
- return {rows,fees,applied:money(rows.reduce((a,r)=>a+r.applied,0)),balance:money(balance),excess:money(excess),initial:money(initialAfterAuthor+fees),initialGross:money(initialGross),authorInitialDeduction:authorApplied,authorInitialExcess:authorExcess,finalOpening:money(finalOpening),finalEnd:end,finalFactor:finalUpdate.factor,finalCorrectionValue:finalUpdate.correctionValue,finalCorrected:finalUpdate.corrected,finalInterestPct:finalUpdate.interestPct,finalInterestAmount:finalUpdate.interestAmount,finalUpdated:finalUpdate.value,finalTrace:finalUpdate.trace};
+ const end=previousMonth(month(base)),finalOpening=balance,finalUpdate=update(balance,cursor,end);balance=finalUpdate.value;feesUpdated=update(feesUpdated,cursor,end).value;
+ return {rows,fees,feesUpdated,feesPaid,applied:money(rows.reduce((a,r)=>a+r.applied,0)),balance:money(balance),excess:money(excess),initial:money(initialAfterAuthor),initialGross:money(initialGross),authorInitialDeduction:authorApplied,authorInitialExcess:authorExcess,finalOpening:money(finalOpening),finalEnd:end,finalFactor:finalUpdate.factor,finalCorrectionValue:finalUpdate.correctionValue,finalCorrected:finalUpdate.corrected,finalInterestPct:finalUpdate.interestPct,finalInterestAmount:finalUpdate.interestAmount,finalUpdated:finalUpdate.value,finalTrace:finalUpdate.trace};
 }
 function calculate(rubrics,base,series,deposits,settings={}){
  const rows=rubrics.map(r=>calc(r,base,series,settings));
@@ -282,14 +287,15 @@ function calculate(rubrics,base,series,deposits,settings={}){
  // saldo na data-base após os depósitos do réu. Sem depósito do réu não há diferença.
  const feesAfter=!!settings.feesEnabled&&settings.feesBase==="AFTER"&&defendant.rows.length>0;
  const feesBaseAmount=feesAfter?defendant.balance:gross;
- const feesAmount=money(settings.feesEnabled?feesBaseAmount*(Number(settings.feesPercent)||0)/100:0);
+ const feesInitial=money(settings.feesEnabled?feesBaseAmount*(Number(settings.feesPercent)||0)/100:0);
+ const feesAmount=defendant.rows.length&&!feesAfter?defendant.feesUpdated:feesInitial;
  const authorInitialApplied=compensate&&mode==="INITIAL"?money(defendant.rows.length?defendant.authorInitialDeduction:Math.min(gross,depUpdated)):0;
- const defendantBalance=defendant.rows.length?money(defendant.balance+(feesAfter?feesAmount:0)):money(gross+feesAmount-authorInitialApplied);
+ const defendantBalance=defendant.rows.length?money(defendant.balance+feesAmount):money(gross+feesAmount-authorInitialApplied);
  const authorFinalApplied=compensate&&mode==="FINAL"?money(Math.min(defendantBalance,depUpdated)):0;
  const authorExcess=compensate?money(Math.max(0,depUpdated-(mode==="INITIAL"?authorInitialApplied:authorFinalApplied))):0;
  const finalNet=mode==="INITIAL"?defendantBalance:money(defendantBalance-authorFinalApplied);
  const initialNetWithoutDefendant=money(gross+feesAmount-(mode==="INITIAL"?authorInitialApplied:0));
- return {baseDate:base,rows,gross,feesAmount,feesAfter,feesBaseAmount,deposits:depOriginal,depositsUpdated:depUpdated,depositDetails,compensatedDeposits:compensate?depUpdated:0,authorCompensationMode:mode,authorCompensationEnd:authorEnd,authorInitialApplied,authorFinalApplied,authorExcess,initialNetWithoutDefendant,net:finalNet,defendant,settings};
+ return {baseDate:base,rows,gross,feesAmount,feesInitial,feesAfter,feesBaseAmount,deposits:depOriginal,depositsUpdated:depUpdated,depositDetails,compensatedDeposits:compensate?depUpdated:0,authorCompensationMode:mode,authorCompensationEnd:authorEnd,authorInitialApplied,authorFinalApplied,authorExcess,initialNetWithoutDefendant,net:finalNet,defendant,settings};
 }
 g.LiquidacaoEngine={calculate,months,money};
 })(window);

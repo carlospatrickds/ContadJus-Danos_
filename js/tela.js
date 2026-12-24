@@ -37,18 +37,18 @@ addEventListener("resize",medir);
 
 // Total principal de cada aba. A posição fica na faixa, fora do conteúdo que o
 // relatório copia.
-const principais=[/^Saldo final com honorários$/,/^Saldo final/,/^Saldo após depósitos do réu$/,/^Condenação atualizada$/,/^Total atualizado$/,/^Depósitos atualizados$/];
+const principais=[/^Saldo final$/,/^Condenação atualizada$/,/^Total atualizado$/,/^Depósitos atualizados$/];
 // Na tela, a faixa mostra só o caminho até o total. Ficam de fora os valores
 // zerados, os repetidos e os que já estão nas memórias. A regra vai numa folha de
 // estilo à parte: o conteúdo, o relatório e a impressão continuam com todos.
-const dispensaveis=/^(Condenação antes dos depósitos|Saldo após depósitos do réu, (antes da compensação do autor|sem honorários)|Depósitos do autor \(valor original\)|Depósitos do autor atualizados|Condenação inicial após compensação do autor)$/;
+const dispensaveis=/^(Depósitos do autor \(valor original\)|Depósitos do autor atualizados)$/;
 const folhas=new Map(faixas.map(f=>[f,document.head.appendChild(document.createElement("style"))]));
 function enxugar(faixa,totais,principal){
  const zerado=t=>/^R\$\s*0,00$/.test(t.querySelector("strong").textContent.trim());
  const rotulo=t=>t.querySelector("small").textContent.trim();
  // Na aba de depósitos, compensação zerada com depósito registrado é informação.
  const naoCompensado=t=>faixa.dataset.memoryContent==="depositos"&&rotulo(t)==="Compensação autorizada"&&!zerado(totais[0]);
- const fora=totais.map((t,i)=>i!==principal&&(dispensaveis.test(rotulo(t))||zerado(t)&&!naoCompensado(t)&&!/^(Honorários|Sucumbência)/.test(rotulo(t)))?i+1:0).filter(Boolean);
+ const fora=totais.map((t,i)=>i!==principal&&(dispensaveis.test(rotulo(t))||zerado(t)&&!naoCompensado(t)&&!/^(Honorários|Depósitos do autor abatidos)/.test(rotulo(t)))?i+1:0).filter(Boolean);
  const id=faixa.firstElementChild.id;
  const alvo=n=>"#"+id+" .total:nth-child("+n+")";
  // Até 5 valores em uma linha (3 em telas médias). Acima disso, duas linhas iguais.
@@ -78,6 +78,14 @@ function mostrarErro(){
  const falta=/^Selecione ao menos uma verba/.test(erro||"");
  aviso.classList.toggle("orientacao",falta);
  aviso.textContent=!erro?"":falta?erro:"Não foi possível calcular: "+erro;
+ // Compensação marcada em Parâmetros sem depósito do autor registrado na aba 4.
+ const semDeposito=!erro&&["parametros","depositos","total"].includes(abaAtiva())&&window.lastResult?.settings?.compensateAuthorDeposits&&!window.lastResult.depositDetails.length;
+ if(semDeposito){
+  const digitado=[...document.querySelectorAll(".depositAmount")].some(c=>/[1-9]/.test(c.value));
+  aviso.hidden=false;aviso.classList.add("orientacao");
+  aviso.textContent=digitado?"O depósito do autor foi digitado na aba 4, mas ainda não entrou no cálculo. Clique em “Registrar depósitos” naquela aba para abatê-lo."
+   :"A compensação do depósito do autor está marcada em Parâmetros, mas não há depósito registrado. Lance o valor na aba 4 e clique em “Registrar depósitos”.";
+ }
 }
 new MutationObserver(mostrarErro).observe(porId("results-parametros"),{childList:true});
 
