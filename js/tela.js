@@ -37,11 +37,36 @@ addEventListener("resize",medir);
 
 // Total principal de cada aba. A posição fica na faixa, fora do conteúdo que o
 // relatório copia.
-const principais=[/^Saldo final/,/^Saldo após depósitos do réu$/,/^Condenação antes dos depósitos$/,/^Condenação atualizada$/,/^Total atualizado$/,/^Depósitos atualizados$/];
+const principais=[/^Saldo final com honorários$/,/^Saldo final/,/^Saldo após depósitos do réu$/,/^Condenação atualizada$/,/^Total atualizado$/,/^Depósitos atualizados$/];
+// Na tela, a faixa mostra só o caminho até o total. Ficam de fora os valores
+// zerados, os repetidos e os que já estão nas memórias. A regra vai numa folha de
+// estilo à parte: o conteúdo, o relatório e a impressão continuam com todos.
+const dispensaveis=/^(Condenação antes dos depósitos|Saldo após depósitos do réu, (antes da compensação do autor|sem honorários)|Depósitos do autor \(valor original\)|Depósitos do autor atualizados|Condenação inicial após compensação do autor)$/;
+const folhas=new Map(faixas.map(f=>[f,document.head.appendChild(document.createElement("style"))]));
+function enxugar(faixa,totais,principal){
+ const zerado=t=>/^R\$\s*0,00$/.test(t.querySelector("strong").textContent.trim());
+ const rotulo=t=>t.querySelector("small").textContent.trim();
+ // Na aba de depósitos, compensação zerada com depósito registrado é informação.
+ const naoCompensado=t=>faixa.dataset.memoryContent==="depositos"&&rotulo(t)==="Compensação autorizada"&&!zerado(totais[0]);
+ const fora=totais.map((t,i)=>i!==principal&&(dispensaveis.test(rotulo(t))||zerado(t)&&!naoCompensado(t)&&!/^(Honorários|Sucumbência)/.test(rotulo(t)))?i+1:0).filter(Boolean);
+ const id=faixa.firstElementChild.id;
+ const alvo=n=>"#"+id+" .total:nth-child("+n+")";
+ // Até 5 valores em uma linha (3 em telas médias). Acima disso, duas linhas iguais.
+ const quantos=totais.length-fora.length-(principal<0?0:1);
+ const grade=limite=>{const linhas=quantos>limite?2:1;return "#"+id+"{--colunas:"+Math.max(1,Math.ceil(quantos/linhas))+";--linhas:"+linhas+"}";};
+ let css=grade(5)+"@media (max-width:1100px){"+grade(3)+"}";
+ if(fora.length)css+=fora.map(alvo).join(",")+"{display:none}";
+ if(principal>=0){const p=alvo(principal+1);
+  css+=p+"{grid-column:-2/-1;grid-row:1/-1;justify-content:center;padding:10px 20px;text-align:right;background:var(--navy);color:#fff}"+p+" small{color:#c3d3e8}"+p+" strong{font-size:24px;line-height:1.2;font-weight:700}"
+   +"@media (max-width:640px){"+p+"{grid-column:1/-1;grid-row:auto;order:9;text-align:left}}";}
+ folhas.get(faixa).textContent="@media screen{"+css+"}";
+}
 function destacar(faixa){
- const rotulos=[...faixa.querySelectorAll(".total > small")].map(s=>s.textContent.trim());
+ const totais=[...faixa.querySelectorAll(".total")];
+ const rotulos=totais.map(t=>t.querySelector("small").textContent.trim());
  const regra=principais.find(r=>rotulos.some(t=>r.test(t)));
- faixa.dataset.destaque=regra?rotulos.findIndex(t=>regra.test(t))+1:"";
+ const principal=regra?rotulos.findIndex(t=>regra.test(t)):-1;
+ enxugar(faixa,totais,principal);
 }
 faixas.forEach(f=>{destacar(f);new MutationObserver(()=>destacar(f)).observe(f,{childList:true,subtree:true});});
 

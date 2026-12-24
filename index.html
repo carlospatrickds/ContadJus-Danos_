@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#002b66">
 <link rel="icon" href="assets/app-192.png" type="image/png">
 <link rel="apple-touch-icon" href="assets/app-apple-180.png">
-<link rel="stylesheet" href="css/style.css?v=80.42">
+<link rel="stylesheet" href="css/style.css?v=80.43">
 <link rel="stylesheet" href="css/auth.css?v=80.40">
 </head>
 <body>
@@ -132,7 +132,8 @@
   <span class="rotulo">Houve condenação em honorários de sucumbência?</span><div class="choice-row"><label><input type="radio" name="hasFees" value="no" checked> Não</label><label><input type="radio" name="hasFees" value="yes"> Sim</label></div>
   <div id="feesFields" class="resposta" hidden>
    <div class="campos campos-2"><div class="field"><label for="feesDocumentId">ID do documento da decisão</label><input id="feesDocumentId" placeholder="Número/ID do documento nos autos"></div><div class="field"><label for="feesPercent">Percentual (%)</label><input id="feesPercent" type="number" min="0" max="100" step="0.01" placeholder="Ex.: 10"></div></div>
-   <p class="muted">Base de cálculo: valor total atualizado da condenação, antes dos depósitos. O ID da decisão e o percentual são obrigatórios.</p>
+   <div class="field"><span class="rotulo">Quando houver depósito do réu, calcular os honorários:</span><div class="choice-row"><label><input type="radio" name="feesBase" value="BEFORE" checked> Antes do abatimento, sobre a condenação atualizada</label><label><input type="radio" name="feesBase" value="AFTER"> Depois do abatimento, sobre o saldo que restar</label></div></div>
+   <p class="muted">O ID da decisão e o percentual são obrigatórios. Sem depósito do réu, a base é a condenação atualizada nas duas opções.</p>
   </div>
  </div>
  <p class="muted observacao">Este módulo é independente do motor previdenciário. Confira o título judicial, as séries mensais e o enquadramento jurídico antes de usar os resultados em peça ou protocolo.</p>
@@ -276,7 +277,7 @@
 </section>
 </div>
 </main>
-<footer class="rodape">ContadJus · Liquidação Cível · v80.42</footer>
+<footer class="rodape">ContadJus · Liquidação Cível · v80.44</footer>
 
 <div id="indexHistoryModal" class="modal-backdrop" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="indexHistoryTitle">
  <div class="modal-card index-history-modal-card">
@@ -310,7 +311,7 @@
   <div class="modal-actions"><button type="button" class="btn secondary" id="selicModalBack">Voltar e revisar</button><button type="button" class="btn primary-action" id="selicModalContinue">Entendi, continuar</button></div>
  </div>
 </div>
-<script src="js/engine.js?v=80.38"></script><script src="js/app.js?v=80.36"></script><script>
+<script src="js/engine.js?v=80.44"></script><script src="js/app.js?v=80.44"></script><script>
 (function(){
   const buttons=[...document.querySelectorAll('.tab-button[data-tab]')];
   const panels=[...document.querySelectorAll('[data-tab-content]')];
@@ -482,7 +483,7 @@
 })();
 </script>
 <script src="js/instalar.js?v=80.42"></script>
-<script src="js/tela.js?v=80.35"></script>
+<script src="js/tela.js?v=80.44"></script>
 <!-- Lê o retorno do e-mail de senha antes que o Supabase limpe o endereço (B123) -->
 <script>
     window.contadjusLinkDoEmail = (function () {

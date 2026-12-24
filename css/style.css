@@ -54,8 +54,13 @@ button,input,select,textarea{font:inherit;color:inherit}
 .totals:empty{display:none}
 .total small{display:block;font-size:12px;line-height:1.35;color:var(--grafite)}
 .total strong{display:block;font-size:16px;line-height:1.4;font-weight:600;white-space:nowrap}
-.faixa-totais[data-destaque="1"] .total:nth-child(1),.faixa-totais[data-destaque="2"] .total:nth-child(2),.faixa-totais[data-destaque="3"] .total:nth-child(3),.faixa-totais[data-destaque="4"] .total:nth-child(4),.faixa-totais[data-destaque="5"] .total:nth-child(5),.faixa-totais[data-destaque="6"] .total:nth-child(6),.faixa-totais[data-destaque="7"] .total:nth-child(7),.faixa-totais[data-destaque="8"] .total:nth-child(8),.faixa-totais[data-destaque="9"] .total:nth-child(9),.faixa-totais[data-destaque="10"] .total:nth-child(10),.faixa-totais[data-destaque="11"] .total:nth-child(11),.faixa-totais[data-destaque="12"] .total:nth-child(12){order:9;margin-left:auto;text-align:right;border-left:3px solid var(--teal);padding-left:20px}
-.faixa-totais[data-destaque="1"] .total:nth-child(1) strong,.faixa-totais[data-destaque="2"] .total:nth-child(2) strong,.faixa-totais[data-destaque="3"] .total:nth-child(3) strong,.faixa-totais[data-destaque="4"] .total:nth-child(4) strong,.faixa-totais[data-destaque="5"] .total:nth-child(5) strong,.faixa-totais[data-destaque="6"] .total:nth-child(6) strong,.faixa-totais[data-destaque="7"] .total:nth-child(7) strong,.faixa-totais[data-destaque="8"] .total:nth-child(8) strong,.faixa-totais[data-destaque="9"] .total:nth-child(9) strong,.faixa-totais[data-destaque="10"] .total:nth-child(10) strong,.faixa-totais[data-destaque="11"] .total:nth-child(11) strong,.faixa-totais[data-destaque="12"] .total:nth-child(12) strong{font-size:24px;line-height:1.2;font-weight:700;color:var(--navy)}
+/* Na tela: colunas iguais e o total principal em bloco próprio, à direita.
+   As colunas (--colunas, --linhas) e o total principal são definidos em js/tela.js. */
+@media screen{
+.faixa-totais .totals{display:grid;grid-template-columns:repeat(var(--colunas,3),minmax(0,1fr)) minmax(230px,auto);grid-template-rows:repeat(var(--linhas,1),auto);align-items:stretch;gap:0;padding:0;overflow:hidden}
+.faixa-totais .totals:empty{display:none}
+.faixa-totais .total{display:flex;flex-direction:column;justify-content:space-between;gap:2px;padding:10px 16px;box-shadow:-1px 0 0 var(--borda),0 -1px 0 var(--borda)}
+}
 
 /* Painéis e campos */
 .panel{background:#fff;border:1px solid var(--borda);border-radius:8px;padding:16px;margin:0 0 12px;min-width:0}
@@ -305,6 +310,7 @@ fieldset>.muted{display:block;margin-top:8px}
  .titulo .actions{margin-left:0}
 }
 @media screen and (max-height:560px){.faixa-totais{position:static}}
+@media screen and (max-width:640px){.faixa-totais .totals{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none}}
 
 /* Impressão da memória da aba */
 @page{size:A4 landscape;margin:12mm}
