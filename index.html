@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ContadJus — Liquidação Cível</title>
-<link rel="stylesheet" href="css/style.css?v=80.39">
+<link rel="stylesheet" href="css/style.css?v=80.41">
 <link rel="stylesheet" href="css/auth.css?v=80.40">
 </head>
 <body>
@@ -69,7 +69,7 @@
   <p class="topo-aviso" id="scenarioStatus" aria-live="polite"></p>
   <div class="topo-acoes"><button type="button" id="saveScenario" title="Salva parâmetros, rubricas, períodos e depósitos em arquivo .dmmcalc">Exportar</button><button type="button" id="loadScenario" title="Abre um arquivo .dmmcalc ou .json e recalcula">Importar</button><button type="button" id="clearScenario">Novo caso / Limpar</button><button type="button" id="authLogoutBtn" class="auth-logout-btn">Sair</button><input type="file" id="scenarioFile" accept=".dmmcalc,.json,application/json" hidden></div>
  </div></div>
- <nav class="tabbar" role="tablist" aria-label="Etapas do cálculo">
+ <div class="topo-abas"><nav class="tabbar" role="tablist" aria-label="Etapas do cálculo">
    <button type="button" class="tab-button" role="tab" aria-selected="true" data-tab="parametros">1. Parâmetros</button>
    <button type="button" class="tab-button" role="tab" aria-selected="false" data-tab="moral">2. Dano moral</button>
    <button type="button" class="tab-button" role="tab" aria-selected="false" data-tab="materiais">3. Danos materiais</button>
@@ -78,7 +78,7 @@
    <button type="button" class="tab-button" role="tab" aria-selected="false" data-tab="informacoes">6. Informações</button>
    <button type="button" class="tab-button" role="tab" aria-selected="false" data-tab="relatorios">7. Relatórios</button>
    <button type="button" class="tab-button" role="tab" aria-selected="false" data-tab="indices">8. Conferência de índices</button>
- </nav>
+ </nav><a class="topo-contadjus" href="https://contadjus.com.br/" target="_blank" rel="noopener" title="Liquidação previdenciária e de ações em geral. Abre em nova aba, e o cálculo desta tela continua aberto."><span class="so-larga">Previdência e ações em geral: </span><strong>ContadJus</strong> <span aria-hidden="true">↗</span></a></div>
 </header>
 <main class="wrap">
 <div id="avisoErro" class="aviso-erro" role="alert" hidden></div>
@@ -272,7 +272,7 @@
 </section>
 </div>
 </main>
-<footer class="rodape">ContadJus · Liquidação Cível · v80.40</footer>
+<footer class="rodape">ContadJus · Liquidação Cível · v80.41</footer>
 
 <div id="indexHistoryModal" class="modal-backdrop" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="indexHistoryTitle">
  <div class="modal-card index-history-modal-card">
