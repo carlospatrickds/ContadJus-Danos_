@@ -16,7 +16,11 @@
       "SELIC_PERCENT": "percentual mensal"
     },
     "last_user_data_update": "2026-12-23",
+<<<<<<< HEAD
     "last_user_data_update_note": "SELIC fator de 11/2024 a 11/2026 preenchida a partir da SELIC percentual da própria base (BCB, SGS 4390) e IPCA-E de 12/2026 em 1.0067 (IBGE, SGS 7478). Sem alteração no motor de cálculo."
+=======
+    "last_user_data_update_note": "Inclusão do IPCA-E de 12/2026 (fator mensal 1.0000), informado pelo usuário; sem alteração no motor de cálculo."
+>>>>>>> 1ba30885730e4d25722bad8b23a0a79f31104604
   },
   "series": {
     "IPCAE": {
@@ -1913,7 +1917,8 @@
       "2026-08": 1.225342,
       "2026-09": 1.41766,
       "2026-10": 0.259545,
-      "2026-11": 0.850111
+      "2026-11": 0.850111,
+      "2026-12": 0.557111
     },
     "SELIC_PERCENT": {
       "1996-01": 2.58,
