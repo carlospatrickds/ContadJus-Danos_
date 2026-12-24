@@ -4,7 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ContadJus — Liquidação Cível</title>
-<link rel="stylesheet" href="css/style.css?v=80.41">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#002b66">
+<link rel="icon" href="assets/app-192.png" type="image/png">
+<link rel="apple-touch-icon" href="assets/app-apple-180.png">
+<link rel="stylesheet" href="css/style.css?v=80.42">
 <link rel="stylesheet" href="css/auth.css?v=80.40">
 </head>
 <body>
@@ -67,7 +71,7 @@
   <h1 class="topo-modulo">Liquidação Cível</h1>
   <div class="topo-caso"><strong id="topoAutor">Parte autora não informada</strong><span id="topoProcesso">Processo não informado</span></div>
   <p class="topo-aviso" id="scenarioStatus" aria-live="polite"></p>
-  <div class="topo-acoes"><button type="button" id="saveScenario" title="Salva parâmetros, rubricas, períodos e depósitos em arquivo .dmmcalc">Exportar</button><button type="button" id="loadScenario" title="Abre um arquivo .dmmcalc ou .json e recalcula">Importar</button><button type="button" id="clearScenario">Novo caso / Limpar</button><button type="button" id="authLogoutBtn" class="auth-logout-btn">Sair</button><input type="file" id="scenarioFile" accept=".dmmcalc,.json,application/json" hidden></div>
+  <div class="topo-acoes"><button type="button" id="saveScenario" title="Salva parâmetros, rubricas, períodos e depósitos em arquivo .dmmcalc">Exportar</button><button type="button" id="loadScenario" title="Abre um arquivo .dmmcalc ou .json e recalcula">Importar</button><button type="button" id="clearScenario">Novo caso / Limpar</button><button type="button" id="instalarApp" title="Instala o ContadJus Cível neste aparelho, com ícone e janela próprios" hidden>Instalar</button><button type="button" id="authLogoutBtn" class="auth-logout-btn">Sair</button><input type="file" id="scenarioFile" accept=".dmmcalc,.json,application/json" hidden></div>
  </div></div>
  <div class="topo-abas"><nav class="tabbar" role="tablist" aria-label="Etapas do cálculo">
    <button type="button" class="tab-button" role="tab" aria-selected="true" data-tab="parametros">1. Parâmetros</button>
@@ -272,7 +276,7 @@
 </section>
 </div>
 </main>
-<footer class="rodape">ContadJus · Liquidação Cível · v80.41</footer>
+<footer class="rodape">ContadJus · Liquidação Cível · v80.42</footer>
 
 <div id="indexHistoryModal" class="modal-backdrop" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="indexHistoryTitle">
  <div class="modal-card index-history-modal-card">
@@ -477,6 +481,7 @@
  });
 })();
 </script>
+<script src="js/instalar.js?v=80.42"></script>
 <script src="js/tela.js?v=80.35"></script>
 <!-- Lê o retorno do e-mail de senha antes que o Supabase limpe o endereço (B123) -->
 <script>

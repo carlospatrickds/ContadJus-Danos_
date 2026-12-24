@@ -22,15 +22,15 @@ button,input,select,textarea{font:inherit;color:inherit}
 .topo-barra-dentro{display:flex;align-items:center;gap:18px;min-height:56px;max-width:1408px;margin:0 auto;padding:6px 24px}
 .topo-logo{height:36px;width:auto;flex:none}
 .topo-modulo{flex:none;font-size:14px;font-weight:600;border-left:1px solid rgba(255,255,255,.3);padding-left:18px}
-.topo-caso{min-width:140px;flex:1 1 220px;border-left:1px solid rgba(255,255,255,.3);padding-left:18px;line-height:1.3}
+.topo-caso{min-width:204px;flex:1 1 220px;border-left:1px solid rgba(255,255,255,.3);padding-left:18px;line-height:1.3}
 .topo-caso strong,.topo-caso span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .topo-caso strong{font-size:14px;font-weight:600}
 .topo-caso span{font-size:12px;color:#c3d3e8;font-variant-numeric:tabular-nums}
 .topo-aviso{flex:0 1 380px;font-size:12px;line-height:1.3;color:#c3d3e8;text-align:right;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .topo-aviso.atencao{color:#fcd34d}
 .topo-aviso:empty{display:none}
-.topo-acoes{display:flex;gap:8px;flex:none}
-.topo-acoes button{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.45);border-radius:6px;padding:6px 11px;font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer}
+.topo-acoes{display:flex;gap:6px;flex:none}
+.topo-acoes button{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.45);border-radius:6px;padding:6px 10px;font-size:13px;font-weight:600;white-space:nowrap;cursor:pointer}
 .topo-acoes button:hover{background:rgba(255,255,255,.14)}
 .topo-barra :focus-visible{outline-color:#fff}
 .topo-abas{display:flex;align-items:center;max-width:1408px;margin:0 auto;padding-right:24px}
@@ -276,6 +276,7 @@ fieldset>.muted{display:block;margin-top:8px}
 }
 @media (max-width:1339px){.encadeamentos{grid-template-columns:minmax(0,1fr)}}
 @media (max-width:1339px){.topo-contadjus .so-larga{display:none}}
+@media (max-width:1240px){.topo-modulo{display:none}}
 @media (max-width:1180px){.tab-button{padding-inline:7px}}
 @media (max-width:1000px){
  .topo{top:calc(-1 * var(--alturaBarra))}
@@ -293,9 +294,9 @@ fieldset>.muted{display:block;margin-top:8px}
 }
 @media (max-width:640px){
  .topo-modulo{display:none}
- .topo-caso{flex-basis:140px}
+ .topo-caso{min-width:140px;flex-basis:140px}
  .topo-acoes{flex:1 1 100%}
- .topo-acoes{gap:6px}
+ .topo-acoes{flex-wrap:wrap}
  .topo-acoes button{flex:1 1 auto;padding-inline:6px}
  .material-colunas,.pergunta,.campos-moral,.deposit-form{grid-template-columns:minmax(0,1fr)}
  .interest-period.interest-period,.material-prior-period.material-prior-period,.material-final-correction-row{grid-template-columns:repeat(2,minmax(0,1fr))}
