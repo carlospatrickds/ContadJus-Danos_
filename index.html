@@ -8,8 +8,11 @@
 <meta name="theme-color" content="#002b66">
 <link rel="icon" href="assets/app-192.png" type="image/png">
 <link rel="apple-touch-icon" href="assets/app-apple-180.png">
-<link rel="stylesheet" href="css/style.css?v=80.43">
+<link rel="stylesheet" href="css/style.css?v=80.47">
 <link rel="stylesheet" href="css/auth.css?v=80.40">
+<!-- Cálculo Rápido: a aba só aparece depois da palavra-chave (js/calculo-rapido.js) e
+     fica visível até sair da conta. -->
+<script>try{if(localStorage.getItem('contadjus.calculoRapido'))document.documentElement.classList.add('com-calculo-rapido');}catch(e){}</script>
 </head>
 <body>
 <!-- Tela de login (a mesma do contadjus.com.br) -->
@@ -74,6 +77,7 @@
   <div class="topo-acoes"><button type="button" id="saveScenario" title="Salva parâmetros, rubricas, períodos e depósitos em arquivo .dmmcalc">Exportar</button><button type="button" id="loadScenario" title="Abre um arquivo .dmmcalc ou .json e recalcula">Importar</button><button type="button" id="clearScenario">Novo caso / Limpar</button><button type="button" id="instalarApp" title="Instala o ContadJus Cível neste aparelho, com ícone e janela próprios" hidden>Instalar</button><button type="button" id="authLogoutBtn" class="auth-logout-btn">Sair</button><input type="file" id="scenarioFile" accept=".dmmcalc,.json,application/json" hidden></div>
  </div></div>
  <div class="topo-abas"><nav class="tabbar" role="tablist" aria-label="Etapas do cálculo">
+   <button type="button" class="tab-button" role="tab" aria-selected="false" data-tab="rapido">Cálculo Rápido</button>
    <button type="button" class="tab-button" role="tab" aria-selected="true" data-tab="parametros">1. Parâmetros</button>
    <button type="button" class="tab-button" role="tab" aria-selected="false" data-tab="moral">2. Dano moral</button>
    <button type="button" class="tab-button" role="tab" aria-selected="false" data-tab="materiais">3. Danos materiais</button>
@@ -89,6 +93,45 @@
 <div id="cabecalhoImpressao" class="so-impressao"></div>
 <select id="kind" class="hidden" aria-hidden="true" tabindex="-1"><option value="material">Danos materiais — vários descontos</option><option value="material2">Danos materiais — vários descontos em dobro</option><option value="moral" selected>Dano moral — valor único</option><option value="honorarios">Honorários — valor único</option><option value="despesa">Despesa/reembolso — valor único</option></select>
 <div class="grid">
+<section class="panel" data-tab-content="rapido" id="painelRapido" hidden>
+ <div class="titulo"><h2>Cálculo Rápido</h2><p class="muted">A parte preenche a planilha, você escolhe o arquivo, confere e informa os critérios da decisão. O sistema preenche as abas e calcula.</p></div>
+ <div class="cr-passos">
+  <div class="cr-quadro"><h3>1. Envie o formulário para a parte</h3>
+   <p>É uma planilha do Excel. A parte preenche as células amarelas das três abas e devolve o arquivo.</p>
+   <a class="btn secondary" href="assets/formulario-calculo-rapido.xlsx?v=80.47" download="Formulario-danos-ContadJus.xlsx">Baixar formulário</a></div>
+  <div class="cr-quadro" id="crArea"><h3>2. Escolha a planilha preenchida</h3>
+   <p>Você também pode arrastar o arquivo para este quadro. Ele é lido neste computador e não é enviado para a internet.</p>
+   <input type="file" id="crEntrada" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"><label for="crEntrada" class="btn">Escolher planilha</label></div>
+ </div>
+ <p id="crMensagem" class="cr-faixa cr-erro" role="alert" hidden></p>
+ <div class="cr-quadro" id="crConferencia" hidden>
+  <h3>3. Confira os dados</h3>
+  <p id="crArquivo" class="muted"></p>
+  <p id="crResumo" class="cr-faixa" role="status"></p>
+  <div class="cr-rolagem"><table><thead><tr><th scope="col">Campo</th><th scope="col">Valor lido</th><th scope="col">Situação</th></tr></thead><tbody id="crCorpo"></tbody></table></div>
+  <h3>4. Informe os critérios da decisão</h3>
+  <p class="muted">Valem para o dano moral e os danos materiais. Se forem diferentes, ajuste depois nas abas 2 e 3. Nos meses com SELIC, a correção não incide.</p>
+  <div class="cr-criterios" id="crCriterios">
+   <div class="field"><label for="crCorrecao">Correção monetária</label><select id="crCorrecao"><option value="">Escolha</option><option value="IPCAE">IPCA-E/IPCA-15</option><option value="IPCA">IPCA</option><option value="INPC">INPC</option><option value="NONE">Sem correção</option></select></div>
+   <div class="field"><label for="crCorrecao2">Depois mudou para</label><select id="crCorrecao2"><option value="">Não mudou</option><option value="IPCAE">IPCA-E/IPCA-15</option><option value="IPCA">IPCA</option><option value="INPC">INPC</option><option value="NONE">Sem correção</option></select></div>
+   <div class="field"><label for="crCorrecaoDesde">A partir de</label><input type="month" id="crCorrecaoDesde" disabled></div>
+   <div class="field"><label for="crJuros">Juros</label><select id="crJuros"><option value="">Escolha</option><option value="SELIC_PERCENT">SELIC percentual (juros)</option><option value="TAXA_LEGAL">Taxa Legal</option><option value="TAXA_LEGAL_PREVIDENCIARIA">Taxa Legal Previdenciária</option><option value="SELIC">SELIC como índice único</option><option value="FIX05">0,5% ao mês</option><option value="FIX1">1% ao mês</option><option value="NONE">Sem juros</option></select></div>
+   <div class="field"><label for="crJuros2">Depois mudou para</label><select id="crJuros2"><option value="">Não mudou</option><option value="SELIC_PERCENT">SELIC percentual (juros)</option><option value="TAXA_LEGAL">Taxa Legal</option><option value="TAXA_LEGAL_PREVIDENCIARIA">Taxa Legal Previdenciária</option><option value="SELIC">SELIC como índice único</option><option value="FIX05">0,5% ao mês</option><option value="FIX1">1% ao mês</option><option value="NONE">Sem juros</option></select></div>
+   <div class="field"><label for="crJurosDesde">A partir de</label><input type="month" id="crJurosDesde" disabled></div>
+   <div class="field"><label for="crDataBase">Data-base</label><input type="date" id="crDataBase"><small class="muted">O mês da data-base não entra no cálculo.</small></div>
+   <div class="field" id="crCampoAutor" hidden><label for="crAutor">Depósito da parte autora</label><select id="crAutor"><option value="">Escolha</option><option value="NAO">Não abater</option><option value="INITIAL">Abater da condenação inicial, antes dos depósitos do réu</option><option value="FINAL">Abater do saldo final, após os depósitos do réu</option></select></div>
+   <div class="field" id="crCampoHonorarios" hidden><label for="crHonorarios">Honorários, com depósito do réu</label><select id="crHonorarios"><option value="BEFORE">Antes do abatimento</option><option value="AFTER">Depois do abatimento</option></select></div>
+  </div>
+  <div class="actions"><button type="button" class="btn primary-action" id="crCalcular">Preencher e calcular</button><span class="muted" id="crFalta"></span></div>
+ </div>
+ <div class="cr-quadro" id="crResultado" tabindex="-1" hidden>
+  <h3 id="crTitulo">Cálculo pronto</h3>
+  <p id="crCaso" class="muted"></p>
+  <ul id="crProblemas" class="cr-faixa cr-aviso" hidden></ul>
+  <dl id="crValores"></dl>
+  <div class="actions"><button type="button" class="btn" data-cr-ir="total">Ver Totalização</button><button type="button" class="btn secondary" data-cr-ir="relatorios">Ir para Relatórios</button><button type="button" class="btn secondary" data-cr-ir="parametros">Conferir Parâmetros</button></div>
+ </div>
+</section>
 <div class="faixa-totais" data-memory-content="parametros" hidden><div id="summary-parametros" class="totals"></div></div>
 <section class="panel parameters-panel" data-tab-content="parametros">
  <div class="titulo"><h2>Processo e parâmetros</h2></div>
@@ -277,7 +320,7 @@
 </section>
 </div>
 </main>
-<footer class="rodape">ContadJus · Liquidação Cível · v80.46</footer>
+<footer class="rodape">ContadJus · Liquidação Cível · v80.47</footer>
 
 <div id="indexHistoryModal" class="modal-backdrop" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="indexHistoryTitle">
  <div class="modal-card index-history-modal-card">
@@ -311,7 +354,7 @@
   <div class="modal-actions"><button type="button" class="btn secondary" id="selicModalBack">Voltar e revisar</button><button type="button" class="btn primary-action" id="selicModalContinue">Entendi, continuar</button></div>
  </div>
 </div>
-<script src="js/engine.js?v=80.46"></script><script src="js/app.js?v=80.46"></script><script>
+<script src="js/engine.js?v=80.46"></script><script src="js/app.js?v=80.47"></script><script>
 (function(){
   const buttons=[...document.querySelectorAll('.tab-button[data-tab]')];
   const panels=[...document.querySelectorAll('[data-tab-content]')];
@@ -323,7 +366,7 @@
     const kind=document.getElementById('kind');
     if(kind && (tab==='moral'||tab==='materiais')) kind.value=tab==='moral'?'moral':'material';
   }
-  buttons.forEach((b,i)=>{b.addEventListener('click',()=>activate(b.dataset.tab));b.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();let n=i;if(e.key==='ArrowRight')n=(i+1)%buttons.length;if(e.key==='ArrowLeft')n=(i-1+buttons.length)%buttons.length;if(e.key==='Home')n=0;if(e.key==='End')n=buttons.length-1;buttons[n].focus();activate(buttons[n].dataset.tab);});});
+  buttons.forEach((b,i)=>{b.addEventListener('click',()=>activate(b.dataset.tab));b.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const vis=buttons.filter(x=>x.offsetParent);i=vis.indexOf(b);let n=i;if(e.key==='ArrowRight')n=(i+1)%vis.length;if(e.key==='ArrowLeft')n=(i-1+vis.length)%vis.length;if(e.key==='Home')n=0;if(e.key==='End')n=vis.length-1;vis[n].focus();activate(vis[n].dataset.tab);});});
   activate('parametros');
 })();
 </script>
@@ -383,7 +426,7 @@
  byId('reportInsertRule')?.addEventListener('click',()=>{editor?.focus();document.execCommand('insertHorizontalRule',false,null);});
  byId('reportClearFormat')?.addEventListener('click',()=>{editor?.focus();document.execCommand('removeFormat',false,null);document.execCommand('formatBlock',false,'P');});
  byId('clearReportInfo')?.addEventListener('click',()=>{if(editor&&!editor.innerHTML.trim()||confirm('Limpar todo o texto complementar?'))editor.innerHTML='';});
- const makePreview=()=>{const process=htmlEsc(byId('processNumber')?.value||'Não informado'),claimant=htmlEsc(byId('claimantName')?.value||'Não informado'),defendants=htmlEsc(byId('defendants')?.value||'Não informado').replace(/\n/g,'; '),base=byId('baseDate')?.value||'',baseBR=base?base.split('-').reverse().join('/'):'Não informada',description=htmlEsc(byId('caseName')?.value||'Liquidação cível');return `${headerImageMarkup()}<div class="doc-header">${reportInstitutionMarkup()}<div class="doc-title">Demonstrativo de liquidação cível</div><div class="doc-subtitle">Memórias resumidas e totalização · Documento para conferência técnica</div></div><section class="identification"><div><b>Processo:</b> ${process}</div><div><b>Data-base:</b> ${baseBR}</div><div><b>Parte autora:</b> ${claimant}</div><div><b>Réu(s):</b> ${defendants}</div><div><b>Descrição do processo:</b> ${description}</div></section><h2 class="preview-info-title">Informações acerca dos cálculos</h2><div class="report-preview-content">${reportInfoHtml()||'<p><em>Nenhum texto informado.</em></p>'}</div>`;};
+ const makePreview=()=>{const origem=htmlEsc(window.contadjusCaso.origem()),process=htmlEsc(byId('processNumber')?.value||'Não informado'),claimant=htmlEsc(byId('claimantName')?.value||'Não informado'),defendants=htmlEsc(byId('defendants')?.value||'Não informado').replace(/\n/g,'; '),base=byId('baseDate')?.value||'',baseBR=base?base.split('-').reverse().join('/'):'Não informada',description=htmlEsc(byId('caseName')?.value||'Liquidação cível');return `${headerImageMarkup()}<div class="doc-header">${reportInstitutionMarkup()}<div class="doc-title">Demonstrativo de liquidação cível</div><div class="doc-subtitle">Memórias resumidas e totalização · Documento para conferência técnica</div></div><section class="identification"><div><b>Processo:</b> ${process}</div><div><b>Data-base:</b> ${baseBR}</div><div><b>Parte autora:</b> ${claimant}</div><div><b>Réu(s):</b> ${defendants}</div><div><b>Descrição do processo:</b> ${description}</div>${origem?`<div><b>Origem dos dados:</b> ${origem}</div>`:''}</section><h2 class="preview-info-title">Informações acerca dos cálculos</h2><div class="report-preview-content">${reportInfoHtml()||'<p><em>Nenhum texto informado.</em></p>'}</div>`;};
  byId('previewReportInfo')?.addEventListener('click',()=>{byId('reportPreviewPage').innerHTML=makePreview();byId('reportPreviewModal').hidden=false;byId('reportPreviewModal').setAttribute('aria-hidden','false');});
  const closePreview=()=>{byId('reportPreviewModal').hidden=true;byId('reportPreviewModal').setAttribute('aria-hidden','true');};
  byId('closeReportPreview')?.addEventListener('click',closePreview);byId('reportPreviewModal')?.addEventListener('click',e=>{if(e.target===byId('reportPreviewModal'))closePreview();});document.addEventListener('keydown',e=>{if(e.key==='Escape'&&byId('reportPreviewModal')&&!byId('reportPreviewModal').hidden)closePreview();});
@@ -401,6 +444,7 @@
   const base=byId('baseDate')?.value||'';
   const baseBR=base?base.split('-').reverse().join('/'):'Não informada';
   const description=htmlEsc(byId('caseName')?.value||'Liquidação cível');
+  const origem=htmlEsc(window.contadjusCaso.origem());
   const w=window.open('','_blank');
   if(!w){alert('O navegador bloqueou a janela do relatório. Permita pop-ups para este endereço e tente novamente.');return;}
   const html=`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>Relatório de liquidação — ${process}</title><style>
@@ -411,9 +455,9 @@
   h3{font-size:10pt;color:#111;margin:8px 0}.summary-title{margin:5px 0 8px}.summary-title p,.table-hint,.audit-legend{color:#333!important}.summary-table-wrap,.monthly-audit-wrap{overflow:visible!important;border:1px solid #777!important;border-radius:0!important}.summary-table,.monthly-audit{width:100%!important;min-width:0!important;border-collapse:collapse!important;font-size:7.5pt!important}.summary-table th,.monthly-audit th{position:static!important;background:#eee!important;color:#111!important;border:1px solid #888!important;padding:5px 4px!important}.summary-table td,.monthly-audit td{border:1px solid #aaa!important;color:#111!important;padding:4px!important;white-space:normal!important}.summary-table td:first-child strong{display:block!important}.summary-table td:first-child small{display:block!important;margin-top:2px!important;font-size:7pt!important;line-height:1.2!important;color:#333!important}.summary-table .rubric-band td{background:#eee!important;color:#111!important}.summary-table tbody tr:nth-child(even){background:#fff!important}.chain-memory-text{margin:9px 0;font-size:8.5pt}.chain-memory-line{margin:3px 0}.subpanel{border:1px solid #888!important;background:#fff!important;padding:8px!important}.audit-legend{font-size:8pt}.parameter-memory dl{display:grid;grid-template-columns:150px 1fr;gap:4px}.parameter-memory dt{font-weight:bold}.parameter-memory dd{margin:0}.report-footer{border-top:1px solid #777;margin-top:18px;padding-top:7px;font-size:8pt;text-align:center;color:#333}
   .btn,.actions,.trace-icon,.compact,.audit-detail-row[hidden],.rubric-months-row[hidden]{display:none!important}table{page-break-inside:auto}tr{break-inside:avoid}thead{display:table-header-group}.empty-results{display:none!important}
   </style></head><body>${headerImageMarkup()}<header class="doc-header">${reportInstitutionMarkup()}<div class="doc-title">Demonstrativo de liquidação cível</div><div class="doc-subtitle">Memórias resumidas e totalização · Documento para conferência técnica</div></header>
-  <section class="identification"><div><b>Processo:</b> ${process}</div><div><b>Data-base:</b> ${baseBR}</div><div><b>Parte autora:</b> ${claimant}</div><div><b>Réu(s):</b> ${defendants.replace(/\n/g,'; ')}</div><div><b>Descrição do processo:</b> ${description}</div></section>
+  <section class="identification"><div><b>Processo:</b> ${process}</div><div><b>Data-base:</b> ${baseBR}</div><div><b>Parte autora:</b> ${claimant}</div><div><b>Réu(s):</b> ${defendants.replace(/\n/g,'; ')}</div><div><b>Descrição do processo:</b> ${description}</div>${origem?`<div><b>Origem dos dados:</b> ${origem}</div>`:''}</section>
   ${selected.join('')}
-  ${byId('reportIncludeInfo')?.checked && reportInfoHtml().trim()?`<section class="report-info-print">${headerImageMarkup()}<header class="doc-header">${reportInstitutionMarkup()}<div class="doc-title">Demonstrativo de liquidação cível</div><div class="doc-subtitle">Informações complementares</div></header><section class="identification"><div><b>Processo:</b> ${process}</div><div><b>Data-base:</b> ${baseBR}</div><div><b>Parte autora:</b> ${claimant}</div><div><b>Réu(s):</b> ${defendants.replace(/\n/g,'; ')}</div><div><b>Descrição do processo:</b> ${description}</div></section><h2>INFORMAÇÕES ACERCA DOS CÁLCULOS</h2><div class="report-info-content">${reportInfoHtml()}</div></section>`:''}
+  ${byId('reportIncludeInfo')?.checked && reportInfoHtml().trim()?`<section class="report-info-print">${headerImageMarkup()}<header class="doc-header">${reportInstitutionMarkup()}<div class="doc-title">Demonstrativo de liquidação cível</div><div class="doc-subtitle">Informações complementares</div></header><section class="identification"><div><b>Processo:</b> ${process}</div><div><b>Data-base:</b> ${baseBR}</div><div><b>Parte autora:</b> ${claimant}</div><div><b>Réu(s):</b> ${defendants.replace(/\n/g,'; ')}</div><div><b>Descrição do processo:</b> ${description}</div>${origem?`<div><b>Origem dos dados:</b> ${origem}</div>`:''}</section><h2>INFORMAÇÕES ACERCA DOS CÁLCULOS</h2><div class="report-info-content">${reportInfoHtml()}</div></section>`:''}
   <footer class="report-footer">ContadJus · Demonstrativo gerado a partir dos dados e critérios registrados no sistema.</footer><script>window.addEventListener('load',()=>setTimeout(()=>window.print(),350));<\/script></body></html>`;
   w.document.open();w.document.write(html);w.document.close();
   byId('reportStatus').textContent='Relatório preparado. Na janela aberta, escolha “Salvar como PDF”.';
@@ -496,4 +540,12 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/supabase.js?v=80.40"></script>
 <script src="js/auth.js?v=80.40"></script>
+<dialog id="crChave" aria-labelledby="crChaveTitulo"><form id="crChaveForm" autocomplete="off">
+ <h2 id="crChaveTitulo">Área em desenvolvimento</h2>
+ <div class="field"><label for="crPalavra">Palavra-chave do desenvolvedor</label><input type="text" id="crPalavra" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="crChaveErro"></div>
+ <p id="crChaveErro" role="alert"></p>
+ <div class="actions"><button type="button" class="btn secondary" id="crChaveCancelar">Cancelar</button><button type="submit" class="btn" id="crChaveEntrar">Entrar</button></div>
+</form></dialog>
+<script src="data/formulario-calculo-rapido.js?v=80.47"></script>
+<script src="js/calculo-rapido.js?v=80.47"></script>
 </body></html>

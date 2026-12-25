@@ -1,6 +1,8 @@
 (function(){
 "use strict";
 let rubrics=[],deposits=[],defendantDeposits=[],series={};
+// Preenchido quando o caso veio da planilha do Cálculo Rápido: {data, fonte}.
+let origemFormulario=null;
 const $=id=>document.getElementById(id);
 const fmt=n=>Number(n).toLocaleString("pt-BR",{style:"currency",currency:"BRL"});
 function formatDateBR(value){
@@ -108,7 +110,7 @@ function run(){
    const resultEl=$("results-"+view),summaryEl=$("summary-"+view);
    if(!resultEl||!summaryEl)return;
    if(view==="parametros"){
-    resultEl.innerHTML=`<div class="parameter-memory"><h4>Parâmetros do processo</h4><dl><dt>Processo</dt><dd>${esc($("processNumber").value||"Não informado")}</dd><dt>Parte autora</dt><dd>${esc($("claimantName").value||"Não informado")}</dd><dt>Réu(s)</dt><dd>${esc($("defendants").value||"Não informado")}</dd><dt>Nome do cálculo</dt><dd>${esc($("caseName").value||"Não informado")}</dd><dt>Data-base</dt><dd>${esc(formatDateBR($("baseDate").value))}</dd><dt>Verbas selecionadas</dt><dd>${$("includeMoral").checked?"Dano moral":""}${$("includeMoral").checked&&$("includeMaterial").checked?" + ":""}${$("includeMaterial").checked?"Dano material":""}</dd><dt>Honorários de sucumbência</dt><dd>${document.querySelector('input[name="hasFees"]:checked')?.value==="yes"?(settings.feesEnabled?`${settings.feesPercent}% — Doc. ${esc($("feesDocumentId").value)}${comDepositoReu?` — calculados ${res.feesAfter?"depois":"antes"} dos depósitos do réu`:""}`:"Pendente: informe ID da decisão e percentual válido") : "Não informados"}</dd><dt>Compensação de depósito do autor</dt><dd>${document.querySelector('input[name="compensateAuthorDeposit"]:checked')?.value==="yes"?(settings.compensateAuthorDeposits?`Sim — ${settings.authorDepositCompensationMode==="INITIAL"?"abatimento na condenação inicial":"abatimento no saldo final"}${$("compensationDocumentId").value.trim()?` — Doc. ${esc($("compensationDocumentId").value.trim())}`:" — sem ID informado"}`:"Não") : "Não determinada"}</dd><dt>Depósitos do réu</dt><dd>${defendantDeposits.length} registrado(s), total ${fmt(defendantDeposits.reduce((a,d)=>a+d.amount,0))}</dd></dl></div>`;
+    resultEl.innerHTML=`<div class="parameter-memory"><h4>Parâmetros do processo</h4><dl><dt>Processo</dt><dd>${esc($("processNumber").value||"Não informado")}</dd><dt>Parte autora</dt><dd>${esc($("claimantName").value||"Não informado")}</dd><dt>Réu(s)</dt><dd>${esc($("defendants").value||"Não informado")}</dd>${origemFormulario?`<dt>Origem dos dados</dt><dd>${esc(textoOrigem())}</dd>`:""}<dt>Nome do cálculo</dt><dd>${esc($("caseName").value||"Não informado")}</dd><dt>Data-base</dt><dd>${esc(formatDateBR($("baseDate").value))}</dd><dt>Verbas selecionadas</dt><dd>${$("includeMoral").checked?"Dano moral":""}${$("includeMoral").checked&&$("includeMaterial").checked?" + ":""}${$("includeMaterial").checked?"Dano material":""}</dd><dt>Honorários de sucumbência</dt><dd>${document.querySelector('input[name="hasFees"]:checked')?.value==="yes"?(settings.feesEnabled?`${settings.feesPercent}% — Doc. ${esc($("feesDocumentId").value)}${comDepositoReu?` — calculados ${res.feesAfter?"depois":"antes"} dos depósitos do réu`:""}`:"Pendente: informe ID da decisão e percentual válido") : "Não informados"}</dd><dt>Compensação de depósito do autor</dt><dd>${document.querySelector('input[name="compensateAuthorDeposit"]:checked')?.value==="yes"?(settings.compensateAuthorDeposits?`Sim — ${settings.authorDepositCompensationMode==="INITIAL"?"abatimento na condenação inicial":"abatimento no saldo final"}${$("compensationDocumentId").value.trim()?` — Doc. ${esc($("compensationDocumentId").value.trim())}`:" — sem ID informado"}`:"Não") : "Não determinada"}</dd><dt>Depósitos do réu</dt><dd>${defendantDeposits.length} registrado(s), total ${fmt(defendantDeposits.reduce((a,d)=>a+d.amount,0))}</dd></dl></div>`;
     summaryEl.innerHTML=`<div class="total"><small>Rubricas cadastradas</small><strong>${res.rows.length}</strong></div><div class="total"><small>Condenação atualizada</small><strong>${fmt(res.gross)}</strong></div>${caminhoSaldo}`;
    }else if(view==="depositos"){
     resultEl.innerHTML=`<div class="deposit-memory"><h4>Memória de depósitos</h4><div class="summary-table-wrap"><table class="summary-table"><thead><tr><th>Data</th><th>Valor original</th><th>Correção</th><th>Valor atualizado</th><th>Juros de mora</th><th>Documento</th><th>Origem</th><th>Ação</th></tr></thead><tbody>${res.depositDetails.map((d,i)=>`<tr><td>${esc(formatDateBR(d.date)||"Sem data")}</td><td>${fmt(d.original)}</td><td>${fmt(d.correctionValue)}</td><td>${fmt(d.updated)}</td><td>R$ 0,00</td><td>${esc(d.documentId||"Não informado")}</td><td>${esc(d.method||"Não informada")}</td><td><button class="btn secondary compact" data-deldep="${i}">Excluir</button></td></tr>`).join("")||'<tr><td colspan="8">Nenhum depósito registrado.</td></tr>'}</tbody></table></div></div>`;
@@ -313,10 +315,11 @@ bulkCorrectionBox?.addEventListener("click",e=>{
 bulkCorrectionBox?.addEventListener("change",e=>{if(e.target.matches(".correction-end"))updateMaterialCorrectionStarts();});
 $("bulkCorrectionType")?.closest(".select-plus")?.querySelector(".add-material-correction-period")?.addEventListener("click",addMaterialPriorPeriod);
 $("bulkValues")?.addEventListener("input",updateMaterialCorrectionStarts);
-$("addBulk").onclick=()=>{try{
+// Monta as rubricas com o que está na aba 3. Usada pelo botão e pelo Cálculo Rápido.
+function montarRubricasMateriais(kind){
  const lines=$("bulkValues").value.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
  if(!lines.length)throw Error("Cole ao menos uma linha de competência e valor.");
- const parsed=lines.map(parseMonthLine),kind=$("kind").value;
+ const parsed=lines.map(parseMonthLine);
  const correctionEnd=$("bulkCorrectionEndDate").value;
  if(!correctionEnd)throw Error("Informe o termo final da correção (data de atualização) das parcelas materiais.");
  const baseDate=$("baseDate").value;
@@ -330,8 +333,10 @@ $("addBulk").onclick=()=>{try{
  const periods=collectInterestPeriods("bulkInterestPeriods");
  const earliestInstallment=parsed.map(v=>v.date.slice(0,7)).sort()[0];
  const correctionPeriods=collectMaterialCorrectionPeriods(earliestInstallment,correctionEnd,$("bulkCorrectionType").value,periods);
- const newRubrics=parsed.map((v,i)=>({id:(globalThis.crypto?.randomUUID?.()||`${Date.now()}-${i}-${Math.random().toString(16).slice(2)}`),label:`Dano material`,kind,amount:v.amount,principalDate:v.date,correctionDate:v.date,correctionEndDate:correctionEnd,correctionPeriods,interestDate:periods[0].start+"-01",interestEndDate:periods[periods.length-1].end?periods[periods.length-1].end+"-01":"",interestPeriods:periods,correction:correctionPeriods[0].type,interest:periods[0].type,selicComposite:true}));
- rubrics.push(...newRubrics);
+ return parsed.map((v,i)=>({id:(globalThis.crypto?.randomUUID?.()||`${Date.now()}-${i}-${Math.random().toString(16).slice(2)}`),label:`Dano material`,kind,amount:v.amount,principalDate:v.date,correctionDate:v.date,correctionEndDate:correctionEnd,correctionPeriods,interestDate:periods[0].start+"-01",interestEndDate:periods[periods.length-1].end?periods[periods.length-1].end+"-01":"",interestPeriods:periods,correction:correctionPeriods[0].type,interest:periods[0].type,selicComposite:true}));
+}
+$("addBulk").onclick=()=>{try{
+ rubrics.push(...montarRubricasMateriais($("kind").value));
  run();
 }catch(e){alert(e.message)}};
 function hasSelicCorrectionOverlap(correctionPeriods,interestPeriods){
@@ -351,7 +356,8 @@ function explainSelicModal(){
  });
 }
 $("addSingle").type="button";
-$("addSingle").onclick=async()=>{try{
+// Monta a rubrica com o que está na aba 2. Usada pelo botão e pelo Cálculo Rápido.
+function montarRubricaUnica(kind){
  const amount=Number($("amount").value);
  if(!Number.isFinite(amount)||amount<=0)throw Error("Informe um valor principal maior que zero.");
  if(!$("principalDate").value)throw Error("Informe a data do principal.");
@@ -361,12 +367,8 @@ $("addSingle").onclick=async()=>{try{
  $("correctionDate").value=correctionPeriods[0].start;
  $("correctionEndDate").value=correctionPeriods[correctionPeriods.length-1].end||"";
  const correctionType=correctionPeriods[0].type;
- if(hasSelicCorrectionOverlap(correctionPeriods,periods)){
-  const proceed=await explainSelicModal();
-  if(!proceed)return;
- }
- const kind=$("kind").value,label=({moral:"Dano moral",honorarios:"Honorários",despesa:"Despesa/reembolso"})[kind]||kind;
- const rubric={
+ const label=({moral:"Dano moral",honorarios:"Honorários",despesa:"Despesa/reembolso"})[kind]||kind;
+ return {
    id:(globalThis.crypto?.randomUUID?.()||`${Date.now()}-${Math.random().toString(16).slice(2)}`),label,kind,amount,
    principalDate:$("principalDate").value,
    correctionDate:$("correctionDate").value,
@@ -380,6 +382,13 @@ $("addSingle").onclick=async()=>{try{
    interest:periods[0].type,
    selicComposite:true
  };
+}
+$("addSingle").onclick=async()=>{try{
+ const rubric=montarRubricaUnica($("kind").value);
+ if(hasSelicCorrectionOverlap(rubric.correctionPeriods,rubric.interestPeriods)){
+  const proceed=await explainSelicModal();
+  if(!proceed)return;
+ }
  rubrics.push(rubric);
  if(!run()){
    rubrics.pop();
@@ -524,7 +533,7 @@ function scenarioPayload(){
  const fields={};
  document.querySelectorAll("#parametros input[id],#parametros select[id],#parametros textarea[id], [data-tab-content=parametros] input[id], [data-tab-content=parametros] select[id], [data-tab-content=parametros] textarea[id]").forEach(el=>{if(el.type==="file"||el.type==="button")return;fields[el.id]={value:el.type==="checkbox"?el.checked:el.value,type:el.type};});
  document.querySelectorAll('input[type=radio][name]').forEach(el=>{if(el.checked)fields["radio:"+el.name]={value:el.value,type:"radio"};});
- return {format:"ContadJusScenario",formatVersion:scenarioVersion,savedAt:new Date().toISOString(),fields,formState:scenarioFormState(),rubrics:JSON.parse(JSON.stringify(rubrics)),authorDeposits:JSON.parse(JSON.stringify(deposits)),deposits:JSON.parse(JSON.stringify(deposits)),defendantDeposits:JSON.parse(JSON.stringify(defendantDeposits)),reportText:sanitizeReportScenarioHtml(document.getElementById("reportEditor")?.innerHTML||"")};
+ return {format:"ContadJusScenario",formatVersion:scenarioVersion,savedAt:new Date().toISOString(),fields,formState:scenarioFormState(),rubrics:JSON.parse(JSON.stringify(rubrics)),authorDeposits:JSON.parse(JSON.stringify(deposits)),deposits:JSON.parse(JSON.stringify(deposits)),defendantDeposits:JSON.parse(JSON.stringify(defendantDeposits)),reportText:sanitizeReportScenarioHtml(document.getElementById("reportEditor")?.innerHTML||""),...(origemFormulario?{origemFormulario}:{})};
 }
 function restorePeriodRows(containerId,rowClass,rows,kind){
  const box=$(containerId);if(!box||!Array.isArray(rows)||!rows.length)return;
@@ -580,6 +589,16 @@ function restoreScenarioFormState(state){
  }
 }
 function saveScenario(){const payload=scenarioPayload();const name=($("caseName").value||"Cenario").trim().replace(/[^a-z0-9_-]+/gi,"_");download(new Blob([JSON.stringify(payload,null,2)],{type:"application/json"}),`ContadJus_${name}.dmmcalc`);$("scenarioStatus").textContent="Arquivo .dmmcalc exportado. Resultados de cálculo não foram incluídos.";}
+function lerOrigem(o){
+ if(!o||typeof o!=="object")return null;
+ return {data:/^\d{2}\/\d{2}\/\d{4}$/.test(o.data)?o.data:"",fonte:o.fonte==="arquivo"?"arquivo":"preenchimento"};
+}
+function textoOrigem(){
+ const o=origemFormulario;
+ if(!o)return "";
+ if(!o.data)return "Formulário (data de preenchimento não informada)";
+ return o.fonte==="arquivo"?`Formulário salvo em ${o.data} (data de preenchimento não informada)`:`Formulário preenchido em ${o.data}`;
+}
 function loadScenarioObject(j){
  // Aceita o formato oficial de cenário e também o JSON legado gerado por
  // "Exportar cálculo (JSON)". Ambos precisam restaurar os depósitos.
@@ -611,6 +630,7 @@ function loadScenarioObject(j){
  deposits=JSON.parse(JSON.stringify(j.authorDeposits||j.deposits||[]));
  defendantDeposits=JSON.parse(JSON.stringify(j.defendantDeposits||[]));
  const reportEditor=document.getElementById("reportEditor");if(reportEditor)reportEditor.innerHTML=sanitizeReportScenarioHtml(typeof j.reportText==="string"?j.reportText:"");
+ origemFormulario=lerOrigem(j.origemFormulario);
  manuallyUnlockedDateFields.clear();
  renderDeposits();renderDefendantDeposits();syncParameterControls();syncDefendantDepositFields();syncDefendantPartyOptions();
  applyDefendantDepositDateLock();run();
@@ -619,8 +639,8 @@ function loadScenarioObject(j){
 $("saveScenario")?.addEventListener("click",saveScenario);
 $("loadScenario")?.addEventListener("click",()=>{if((rubrics.length||deposits.length||defendantDeposits.length||[...($("depositForms")?.querySelectorAll("input")||[])].some(x=>x.value&&x.value!=="0,00"))&&!confirm("Carregar o cenário substituirá os dados atualmente preenchidos. Continuar?"))return;$("scenarioFile").click();});
 $("scenarioFile")?.addEventListener("change",async ev=>{const f=ev.target.files?.[0];if(!f)return;try{const j=JSON.parse(await f.text());loadScenarioObject(j);}catch(err){alert("Não foi possível carregar o cenário: "+err.message);}finally{ev.target.value="";}});
-$("clearScenario")?.addEventListener("click",()=>{if(!confirm("Limpar todos os parâmetros, rubricas e depósitos deste cenário?"))return;document.querySelectorAll("[data-tab-content=parametros] input, [data-tab-content=parametros] textarea").forEach(el=>{if(el.type==="checkbox")el.checked=false;else if(el.type!=="radio")el.value="";});document.querySelector('input[name="feesBase"][value="BEFORE"]').checked=true;rubrics=[];deposits=[];defendantDeposits=[];if($("depositForms"))$("depositForms").innerHTML=`<div class="deposit-form row"><div class="field"><label>Valor depositado (R$)</label><input class="depositAmount" type="text" inputmode="decimal" value="0,00" placeholder="0,00"></div><div class="field"><label>Data do depósito</label><input class="depositDate" type="date"></div><div class="field"><label>ID do comprovante nos autos (opcional)</label><input class="depositDocumentId" placeholder="Número/ID do documento (opcional)"></div><div class="field"><label>Descrição / origem</label><input class="depositMethod" placeholder="Ex.: devolução de valores recebidos"></div></div>`;const reportEditor=document.getElementById("reportEditor");if(reportEditor)reportEditor.innerHTML="";renderDeposits();renderDefendantDeposits();applyDefendantDepositDateLock();run();$("scenarioStatus").textContent="Cenário limpo.";});
-$("export").onclick=()=>{const blob=new Blob([JSON.stringify({caseName:$("caseName").value,processNumber:$("processNumber").value,claimantName:$("claimantName").value,defendants:$("defendants").value,debtorNature:$("debtorNature").value,debtorBasis:$("debtorBasis").value,legalBasis:$("legalBasis").value,profile:$("profile").value,settings:{cutoff:"9999-12",postMode:"NONE"},baseDate:$("baseDate").value,rubrics,deposits,defendantDeposits,settings:{includeMoral:$("includeMoral").checked,includeMaterial:$("includeMaterial").checked,feesEnabled:document.querySelector('input[name="hasFees"]:checked')?.value==="yes",feesDocumentId:$("feesDocumentId").value,feesPercent:$("feesPercent").value,feesBase:document.querySelector('input[name="feesBase"]:checked')?.value||"BEFORE",authorDepositCompensation:document.querySelector('input[name="compensateAuthorDeposit"]:checked')?.value==="yes",authorDepositCompensationMode:document.querySelector('input[name="authorDepositCompensationMode"]:checked')?.value||"FINAL",compensationDocumentId:$("compensationDocumentId").value},series,result:window.lastResult},null,2)],{type:"application/json"});download(blob,"liquidacao-contadjus.json");};
+$("clearScenario")?.addEventListener("click",()=>{if(!confirm("Limpar todos os parâmetros, rubricas e depósitos deste cenário?"))return;document.querySelectorAll("[data-tab-content=parametros] input, [data-tab-content=parametros] textarea").forEach(el=>{if(el.type==="checkbox")el.checked=false;else if(el.type!=="radio")el.value="";});document.querySelector('input[name="feesBase"][value="BEFORE"]').checked=true;rubrics=[];deposits=[];defendantDeposits=[];origemFormulario=null;if($("depositForms"))$("depositForms").innerHTML=`<div class="deposit-form row"><div class="field"><label>Valor depositado (R$)</label><input class="depositAmount" type="text" inputmode="decimal" value="0,00" placeholder="0,00"></div><div class="field"><label>Data do depósito</label><input class="depositDate" type="date"></div><div class="field"><label>ID do comprovante nos autos (opcional)</label><input class="depositDocumentId" placeholder="Número/ID do documento (opcional)"></div><div class="field"><label>Descrição / origem</label><input class="depositMethod" placeholder="Ex.: devolução de valores recebidos"></div></div>`;const reportEditor=document.getElementById("reportEditor");if(reportEditor)reportEditor.innerHTML="";renderDeposits();renderDefendantDeposits();applyDefendantDepositDateLock();run();$("scenarioStatus").textContent="Cenário limpo.";});
+$("export").onclick=()=>{const blob=new Blob([JSON.stringify({...(origemFormulario?{origemFormulario}:{}),caseName:$("caseName").value,processNumber:$("processNumber").value,claimantName:$("claimantName").value,defendants:$("defendants").value,debtorNature:$("debtorNature").value,debtorBasis:$("debtorBasis").value,legalBasis:$("legalBasis").value,profile:$("profile").value,settings:{cutoff:"9999-12",postMode:"NONE"},baseDate:$("baseDate").value,rubrics,deposits,defendantDeposits,settings:{includeMoral:$("includeMoral").checked,includeMaterial:$("includeMaterial").checked,feesEnabled:document.querySelector('input[name="hasFees"]:checked')?.value==="yes",feesDocumentId:$("feesDocumentId").value,feesPercent:$("feesPercent").value,feesBase:document.querySelector('input[name="feesBase"]:checked')?.value||"BEFORE",authorDepositCompensation:document.querySelector('input[name="compensateAuthorDeposit"]:checked')?.value==="yes",authorDepositCompensationMode:document.querySelector('input[name="authorDepositCompensationMode"]:checked')?.value||"FINAL",compensationDocumentId:$("compensationDocumentId").value},series,result:window.lastResult},null,2)],{type:"application/json"});download(blob,"liquidacao-contadjus.json");};
 // Os antigos botões globais #csv e #print não existem na interface por abas.
 // Não tentar vincular onclick em elementos ausentes: isso interrompia a inicialização do restante do app.
 const legacyCsvButton=$("csv");
@@ -744,4 +764,27 @@ syncParameterControls();
 $("baseDate").onchange=run;
 function download(blob,name){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click();URL.revokeObjectURL(a.href);}
 run();
+
+// Usado pelo Cálculo Rápido (js/calculo-rapido.js). Preenche os campos das abas e
+// monta as rubricas com as mesmas funções dos botões. Se algo falhar, o caso que
+// estava aberto volta.
+window.contadjusCaso={
+ atual:scenarioPayload,
+ origem:textoOrigem,
+ temDados:()=>!!(rubrics.length||deposits.length||defendantDeposits.length||$("claimantName").value.trim()||$("processNumber").value.trim()),
+ preencher({cenario,moral,material,depositosAutor,depositosReu}){
+  const anterior=scenarioPayload();
+  try{
+   loadScenarioObject({...cenario,rubrics:[],authorDeposits:[],deposits:[],defendantDeposits:[]});
+   if(moral)rubrics.push(montarRubricaUnica("moral"));
+   if(material)rubrics.push(...montarRubricasMateriais("material"));
+   deposits.push(...depositosAutor);
+   defendantDeposits.push(...depositosReu);
+   defendantDeposits.sort((x,y)=>monthKey(x.date).localeCompare(monthKey(y.date)));
+   applyDefendantDepositDateLock();renderDeposits();renderDefendantDeposits();
+   if(!run())throw Error(window.lastCalculationError||"Erro não identificado no cálculo.");
+   $("scenarioStatus").textContent="Caso preenchido pelo Cálculo Rápido.";
+  }catch(e){loadScenarioObject(anterior);$("scenarioStatus").textContent="";throw e;}
+ }
+};
 })();
