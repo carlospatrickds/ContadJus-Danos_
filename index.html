@@ -132,7 +132,7 @@
   <span class="rotulo">Houve condenação em honorários de sucumbência?</span><div class="choice-row"><label><input type="radio" name="hasFees" value="no" checked> Não</label><label><input type="radio" name="hasFees" value="yes"> Sim</label></div>
   <div id="feesFields" class="resposta" hidden>
    <div class="campos campos-2"><div class="field"><label for="feesDocumentId">ID do documento da decisão</label><input id="feesDocumentId" placeholder="Número/ID do documento nos autos"></div><div class="field"><label for="feesPercent">Percentual (%)</label><input id="feesPercent" type="number" min="0" max="100" step="0.01" placeholder="Ex.: 10"></div></div>
-   <div class="field"><span class="rotulo">Quando houver depósito do réu, calcular os honorários:</span><div class="choice-row"><label><input type="radio" name="feesBase" value="BEFORE" checked> Antes do abatimento, sobre a condenação atualizada</label><label><input type="radio" name="feesBase" value="AFTER"> Depois do abatimento, sobre o saldo que restar</label></div></div>
+   <div class="field"><span class="rotulo">Quando houver depósito do réu, calcular os honorários:</span><div class="choice-row"><label><input type="radio" name="feesBase" value="BEFORE" checked> Antes do abatimento: somados à condenação na data do primeiro depósito</label><label><input type="radio" name="feesBase" value="AFTER"> Depois do abatimento: sobre o saldo que restar na data-base</label></div></div>
    <p class="muted">O ID da decisão e o percentual são obrigatórios. Sem depósito do réu, a base é a condenação atualizada nas duas opções.</p>
   </div>
  </div>
@@ -277,7 +277,7 @@
 </section>
 </div>
 </main>
-<footer class="rodape">ContadJus · Liquidação Cível · v80.45</footer>
+<footer class="rodape">ContadJus · Liquidação Cível · v80.46</footer>
 
 <div id="indexHistoryModal" class="modal-backdrop" hidden aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="indexHistoryTitle">
  <div class="modal-card index-history-modal-card">
@@ -311,7 +311,7 @@
   <div class="modal-actions"><button type="button" class="btn secondary" id="selicModalBack">Voltar e revisar</button><button type="button" class="btn primary-action" id="selicModalContinue">Entendi, continuar</button></div>
  </div>
 </div>
-<script src="js/engine.js?v=80.45"></script><script src="js/app.js?v=80.45"></script><script>
+<script src="js/engine.js?v=80.46"></script><script src="js/app.js?v=80.46"></script><script>
 (function(){
   const buttons=[...document.querySelectorAll('.tab-button[data-tab]')];
   const panels=[...document.querySelectorAll('[data-tab-content]')];
